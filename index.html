@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寶可夢角子老虎機 (全鍵盤支援版)</title>
+    <style>
+        /* 全局設定 */
+        body {
+            background-color: #2c3e50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: "Arial", sans-serif;
+            overflow: hidden;
+        }
+
+        /* 機台主體 */
+        .machine-body {
+            background-color: #f7d02c;
+            width: 320px;
+            border: 4px solid #000;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* 頂部看板區域 */
+        .header-marquee {
+            border: 3px solid #000;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            overflow: hidden; 
+            background-color: #fff;
+            display: flex;
+        }
+
+        .banner-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+        }
+
+        /* 螢幕顯示區域 */
+        .screen-container {
+            background-color: #333;
+            padding: 10px;
+            border: 3px solid #000;
+            border-radius: 5px;
+        }
+
+        .reels-container {
+            display: flex;
+            justify-content: space-between;
+            background-color: #fff;
+            border: 2px solid #000;
+            padding: 5px;
+            height: 120px;
+            overflow: hidden;
+        }
+
+        .reel {
+            width: 30%;
+            background-color: #f0f0f0;
+            border: 2px solid #333;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .reel img {
+            width: 85%;
+            height: auto;
+            display: block;
+            filter: blur(0px);
+            transition: filter 0.1s;
+        }
+
+        .reel.spinning img {
+            animation: blurImage 0.1s infinite;
+        }
+
+        @keyframes blurImage {
+            0% { transform: translateY(-8px); filter: blur(3px); }
+            50% { transform: translateY(8px); filter: blur(5px); }
+            100% { transform: translateY(-8px); filter: blur(3px); }
+        }
+
+        /* 狀態顯示條 */
+        .status-bar {
+            background-color: #222;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 5px;
+            text-align: center;
+            margin-top: 5px;
+            border: 2px solid #555;
+            height: 20px;
+            font-size: 14px;
+        }
+
+        /* 控制面板區域 */
+        .controls-area {
+            margin-top: 20px;
+            background-color: #ffcc00;
+            border-top: 3px solid #000;
+            padding-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .spin-button {
+            width: 60px;
+            height: 60px;
+            background-color: #e74c3c;
+            border: 3px solid #000;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #922b21;
+            transition: all 0.1s;
+        }
+
+        .spin-button:active, .spin-button.pushed {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 #922b21;
+        }
+
+        .spin-button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: translateY(5px);
+        }
+
+        /* 裝飾貼紙 */
+        .decor-pokeball {
+            position: absolute;
+            bottom: -30px;
+            left: -30px;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(to bottom, #ff0000 50%, #ffffff 50%);
+            border-radius: 50%;
+            border: 4px solid #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        
+        .decor-pokeball::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background-color: #fff;
+            border: 3px solid #000;
+            border-radius: 50%;
+            z-index: 11;
+        }
+        
+        .decor-pokeball::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 4px;
+            background-color: #000;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .decor-pikachu {
+            position: absolute;
+            bottom: 80px;
+            left: -20px;
+            font-size: 60px;
+            transform: rotate(-10deg);
+            z-index: 5;
+        }
+        
+        .space-hint {
+            position: absolute;
+            bottom: -30px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="machine-body">
+        <div class="header-marquee">
+            <img src="sign.jpg" alt="Slot Machine Sign" class="banner-img" onerror="this.style.display='none'">
+        </div>
+
+        <div class="screen-container">
+            <div class="reels-container">
+                <div class="reel" id="reel1"><img src="1.jpg" alt="symbol"></div>
+                <div class="reel" id="reel2"><img src="1.jpg" alt="symbol"></div>
+                <div class="reel" id="reel3"><img src="1.jpg" alt="symbol"></div>
+            </div>
+            <div class="status-bar" id="statusText">請按任意鍵 START</div>
+        </div>
+
+        <div class="controls-area">
+            <button class="spin-button" id="spinBtn" onclick="spin()"></button>
+            <div style="margin-left: 15px; font-weight: bold; font-size: 14px;">PRESS START</div>
+        </div>
+        
+        <div class="decor-pikachu">⚡</div>
+        <div class="decor-pokeball"></div>
+        <div class="space-hint"></div>
+    </div>
+
+    <script>
+        // 圖片清單 (需確保資料夾內有這些檔案)
+        const symbols = ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg', '6.jpg', '7.jpg', '8.jpg', '9.jpg'];
+        
+        // --- 音效設定 ---
+        const winSound = new Audio('win.mp3');
+        const coinSound = new Audio('coin.mp3');
+        const loseSound = new Audio('lose.mp3');
+
+        // 停止所有聲音的函式
+        function stopAllSounds() {
+            winSound.pause();
+            winSound.currentTime = 0;
+            
+            coinSound.pause();
+            coinSound.currentTime = 0;
+            
+            loseSound.pause();
+            loseSound.currentTime = 0;
+            
+            winSound.onended = null;
+        }
+
+        let currentSpinCount = 0;       
+        let nextWinTarget = getNextWinTarget(); 
+
+        // 3 到 8 次保底 (修正了這裡的語法錯誤)
+        function getNextWinTarget() {
+            return Math.floor(Math.random() * 5) + 3; 
+        }
+
+        const reel1 = document.getElementById('reel1');
+        const reel2 = document.getElementById('reel2');
+        const reel3 = document.getElementById('reel3');
+        const statusText = document.getElementById('statusText');
+        const spinBtn = document.getElementById('spinBtn');
+
+        let isSpinning = false;
+
+        function getRandomSymbol() {
+            return symbols[Math.floor(Math.random() * symbols.length)];
+        }
+
+        // --- 核心修改：監聽所有按鍵 ---
+        document.addEventListener('keydown', function(event) {
+            // 防止按鍵觸發網頁捲動等預設行為
+            event.preventDefault(); 
+
+            // 只要不是正在轉動，任何鍵都可以觸發
+            if (!isSpinning) {
+                spinBtn.classList.add('pushed');
+                spin();
+            }
+        });
+
+        document.addEventListener('keyup', function(event) {
+            // 放開任何鍵都回復按鈕狀態
+            spinBtn.classList.remove('pushed');
+        });
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            statusText.innerText = "轉動中...";
+            statusText.style.color = "#0f0";
+            
+            stopAllSounds();
+
+            // --- 核心運算 ---
+            currentSpinCount++;
+            let finalR1, finalR2, finalR3;
+
+            // 判斷是否保底中獎
+            if (currentSpinCount >= nextWinTarget) {
+                const winningSymbol = getRandomSymbol();
+                finalR1 = winningSymbol;
+                finalR2 = winningSymbol;
+                finalR3 = winningSymbol;
+                
+                console.log(`第 ${currentSpinCount} 次：觸發強制中獎！`);
+                currentSpinCount = 0;
+                nextWinTarget = getNextWinTarget();
+                console.log(`下次保底目標：${nextWinTarget} 次後`);
+            } else {
+                finalR1 = getRandomSymbol();
+                finalR2 = getRandomSymbol();
+                finalR3 = getRandomSymbol();
+
+                // 防呆：如果運氣太好隨機中獎，強制換掉第三張 (避免非保底時意外中獎)
+                if (finalR1 === finalR2 && finalR2 === finalR3) {
+                    let index = symbols.indexOf(finalR3);
+                    let newIndex = (index + 1) % symbols.length;
+                    finalR3 = symbols[newIndex];
+                }
+                console.log(`第 ${currentSpinCount} 次：未中獎 (目標 ${nextWinTarget})`);
+            }
+
+            // --- 動畫開始 ---
+            reel1.classList.add('spinning');
+            reel2.classList.add('spinning');
+            reel3.classList.add('spinning');
+
+            const interval = setInterval(() => {
+                if(reel1.classList.contains('spinning')) {
+                    reel1.querySelector('img').src = getRandomSymbol();
+                }
+                if(reel2.classList.contains('spinning')) {
+                    reel2.querySelector('img').src = getRandomSymbol();
+                }
+                if(reel3.classList.contains('spinning')) {
+                    reel3.querySelector('img').src = getRandomSymbol();
+                }
+            }, 100);
+
+            // --- 依序停止 ---
+            setTimeout(() => {
+                reel1.classList.remove('spinning'); 
+                reel1.querySelector('img').src = finalR1; 
+                
+                setTimeout(() => {
+                    reel2.classList.remove('spinning');
+                    reel2.querySelector('img').src = finalR2;
+
+                    setTimeout(() => {
+                        clearInterval(interval);
+                        reel3.classList.remove('spinning');
+                        reel3.querySelector('img').src = finalR3;
+
+                        checkWin(finalR1, finalR2, finalR3);
+                        isSpinning = false;
+                        spinBtn.disabled = false;
+                        spinBtn.classList.remove('pushed');
+                    }, 500);
+                }, 500);
+            }, 1000);
+        }
+
+        function checkWin(r1, r2, r3) {
+            if (r1 === r2 && r2 === r3) {
+                // 中獎邏輯
+                statusText.innerText = "恭喜中獎！Win!";
+                statusText.style.color = "yellow";
+                triggerWinEffect();
+
+                // 播放中獎音效
+                winSound.play().catch(e => console.log("音效播放失敗:", e));
+                winSound.onended = function() {
+                    coinSound.play();
+                };
+
+            } else {
+                // 沒中獎邏輯
+                statusText.innerText = "沒中獎！";
+                statusText.style.color = "#fff";
+                
+                // 播放沒中音效
+                loseSound.play().catch(e => console.log("音效播放失敗:", e));
+            }
+        }
+
+        function triggerWinEffect() {
+            let count = 0;
+            const flash = setInterval(() => {
+                document.body.style.backgroundColor = count % 2 === 0 ? "#ffd700" : "#2c3e50";
+                count++;
+                if (count > 6) {
+                    clearInterval(flash);
+                    document.body.style.backgroundColor = "#2c3e50";
+                }
+            }, 100);
+        }
+    </script>
+</body>
+</html>
